@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐉 龍舟大賽</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#1a1209;
+  --paper:#fff8ee;
+  --red:#c0392b;
+  --gold:#d4a017;
+  --water:#1a6b8a;
+  --green:#2d7a3a;
+  --muted:#8a7a5a;
+  --card:#fffdf7;
+}
+
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'Noto Sans TC',sans-serif;font-weight:300;min-height:100vh}
+
+/* HEADER */
+.header{background:var(--red);color:white;text-align:center;padding:28px 16px 22px;position:relative;overflow:hidden}
+.header::before{content:'🐉';font-size:80px;position:absolute;left:-10px;top:50%;transform:translateY(-50%);opacity:.15}
+.header::after{content:'🐉';font-size:80px;position:absolute;right:-10px;top:50%;transform:translateY(-50%) scaleX(-1);opacity:.15}
+.header h1{font-family:'Noto Serif TC',serif;font-weight:900;font-size:clamp(1.8rem,5vw,2.8rem);letter-spacing:.1em;text-shadow:2px 2px 0 rgba(0,0,0,.3)}
+.header p{font-size:13px;opacity:.8;margin-top:6px;letter-spacing:.1em}
+
+/* PHASE NAV */
+.phase-nav{display:flex;background:#1a1209;overflow-x:auto}
+.phase-tab{flex:1;min-width:80px;padding:12px 8px;text-align:center;font-size:12px;color:#888;cursor:pointer;border-bottom:3px solid transparent;transition:.2s;white-space:nowrap}
+.phase-tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.phase-tab.done{color:#555;cursor:pointer}
+.phase-tab.locked{color:#444;cursor:not-allowed}
+
+/* SCREENS */
+.screen{display:none;padding:24px 16px;max-width:960px;margin:0 auto}
+.screen.active{display:block}
+
+.screen-title{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.4rem;margin-bottom:6px;color:var(--red)}
+.screen-sub{font-size:13px;color:var(--muted);margin-bottom:24px}
+
+/* PLAYER GRID */
+.player-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+
+.player-card{background:var(--card);border:1.5px solid #e8dfc8;border-radius:12px;padding:20px;transition:box-shadow .2s}
+.player-card:hover{box-shadow:0 4px 16px rgba(0,0,0,.08)}
+
+.player-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.player-avatar{width:52px;height:52px;flex-shrink:0}
+.player-name-input{font-family:'Noto Sans TC',sans-serif;font-size:15px;font-weight:500;border:none;border-bottom:2px solid #ddd;background:transparent;width:100%;padding:4px 0;outline:none;color:var(--ink)}
+.player-name-input:focus{border-bottom-color:var(--red)}
+.player-role-tag{font-size:11px;color:var(--muted);letter-spacing:.1em;margin-top:3px}
+
+/* STAT ALLOCATOR */
+.role-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.role-label::after{content:'';flex:1;height:1px;background:#ecdfc8}
+
+.stat-row{margin-bottom:10px}
+.stat-meta{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.stat-name{font-weight:500}
+.stat-val{color:var(--red);font-weight:700}
+.stat-controls{display:flex;align-items:center;gap:8px}
+.stat-bar-bg{flex:1;height:7px;background:#e8dfc8;border-radius:4px;overflow:hidden}
+.stat-bar-fill{height:100%;border-radius:4px;transition:width .2s}
+.stat-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid #ccc;background:white;cursor:pointer;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.stat-btn:hover{border-color:var(--red);color:var(--red)}
+.stat-btn:disabled{opacity:.3;cursor:not-allowed}
+.pts-left{text-align:right;font-size:11px;color:var(--muted);margin-top:4px}
+.pts-left b{color:var(--red)}
+
+/* PADDLE CARD */
+.paddle-card{background:var(--card);border:1.5px solid #e8dfc8;border-radius:12px;padding:20px;margin-bottom:16px}
+.paddle-header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.paddle-icon{font-size:2.2rem}
+.paddle-title{font-weight:600;font-size:1rem}
+.paddle-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.roll-all-btn{background:var(--red);color:white;border:none;padding:11px 26px;border-radius:6px;font-family:'Noto Sans TC',sans-serif;font-size:14px;cursor:pointer;font-weight:500;transition:.15s}
+.roll-all-btn:hover{background:#a93226}
+.paddle-results-box{margin-top:14px;background:#fff8ee;border:1px solid #e8dfc8;border-radius:8px;padding:14px;font-size:13px;display:none;line-height:2}
+.paddle-results-box.show{display:block}
+.pbadge{display:inline-block;background:var(--gold);color:white;font-size:11px;font-weight:700;padding:1px 7px;border-radius:3px;margin-left:3px}
+
+/* TEAM SUMMARY */
+.team-summary{background:#1a1209;color:white;border-radius:10px;padding:20px;margin-bottom:20px}
+.team-summary h3{font-family:'Noto Serif TC',serif;font-weight:700;font-size:1.05rem;margin-bottom:12px;color:var(--gold)}
+.summary-row{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #2a2010}
+.summary-row:last-child{border-bottom:none}
+.s-label{color:#aaa}
+.s-val{color:white;font-weight:500}
+
+/* ROUND BANNER */
+.round-banner{background:linear-gradient(135deg,var(--red),#8b1a10);color:white;border-radius:10px;padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.round-banner h2{font-family:'Noto Serif TC',serif;font-weight:900;font-size:1.3rem}
+.round-banner p{font-size:12px;opacity:.8;margin-top:3px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:4px}
+.badge-white{background:rgba(255,255,255,.2);color:white}
+
+/* PADDLE SWAP EVENT */
+.swap-box{background:#fff8ee;border:2px solid var(--gold);border-radius:10px;padding:16px 20px;margin-bottom:20px}
+.swap-box h3{font-family:'Noto Serif TC',serif;font-weight:700;color:#b8890e;margin-bottom:12px;font-size:1rem}
+.swap-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #f0e4c0;font-size:13px;flex-wrap:wrap}
+.swap-row:last-of-type{border-bottom:none}
+.swap-name{min-width:90px;font-weight:500}
+.swap-btn{background:var(--gold);color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;font-family:'Noto Sans TC',sans-serif;white-space:nowrap}
+.swap-btn:hover{background:#b8890e}
+.swap-btn:disabled{opacity:.5;cursor:not-allowed}
+.swap-info{font-size:12px;color:var(--muted);flex:1}
+.swap-all-btn{margin-top:12px;background:#b8890e;color:white;border:none;padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;font-family:'Noto Sans TC',sans-serif}
+
+/* RACE TRACK */
+.race-track{background:linear-gradient(180deg,#1a6b8a,#0f4f68);border-radius:12px;padding:20px 16px;margin-bottom:18px}
+.track-title{color:rgba(255,255,255,.5);font-size:11px;letter-spacing:.2em;text-align:center;margin-bottom:14px;text-transform:uppercase}
+.lane{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.lane:last-child{margin-bottom:0}
+.lane-name{color:rgba(255,255,255,.75);font-size:12px;min-width:68px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lane-track{flex:1;height:30px;background:rgba(0,0,0,.25);border-radius:15px;position:relative;overflow:hidden}
+.lane-waves{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 18px,rgba(255,255,255,.05) 18px,rgba(255,255,255,.05) 36px);animation:wavemove 1.8s linear infinite}
+@keyframes wavemove{to{background-position:36px 0}}
+.boat-emoji{position:absolute;left:2%;top:50%;transform:translateY(-50%);font-size:20px;transition:left .09s linear;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+.finish-line{position:absolute;right:5px;top:50%;transform:translateY(-50%);font-size:14px}
+.lane-rank{color:rgba(255,255,255,.6);font-size:13px;min-width:22px;text-align:center}
+
+/* RACE CONTROLS */
+.race-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.race-start-btn{background:var(--gold);color:var(--ink);border:none;padding:12px 28px;border-radius:8px;font-family:'Noto Serif TC',serif;font-size:1rem;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.05em}
+.race-start-btn:hover{background:#c49010}
+.race-start-btn:disabled{opacity:.4;cursor:not-allowed}
+.race-reset-btn{background:transparent;border:1.5px solid #bbb;color:var(--muted);padding:10px 20px;border-radius:8px;font-size:.9rem;cursor:pointer;transition:.15s}
+.race-reset-btn:hover{border-color:var(--ink);color:var(--ink)}
+
+/* EVENT LOG */
+.event-log{background:#1a1209;color:#ccc;border-radius:8px;padding:12px 14px;font-size:12px;min-height:56px;max-height:110px;overflow-y:auto;line-height:1.9}
+.ev-gold{color:var(--gold)}
+.ev-blue{color:#74b9e0}
+.ev-red{color:#e74c3c}
+
+/* ROUND RESULTS */
+.round-result-box{margin-top:20px;display:none}
+.round-result-box.show{display:block}
+.result-list{background:var(--card);border:1.5px solid #e8dfc8;border-radius:10px;overflow:hidden;margin-bottom:12px}
+.result-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #f0e8d8;font-size:13px}
+.result-item:last-child{border-bottom:none}
+.result-rank{font-family:'Noto Serif TC',serif;font-weight:900;font-size:1.1rem;min-width:30px;color:var(--muted)}
+.rk-gold{color:var(--gold)}
+.rk-silver{color:#888}
+.rk-bronze{color:#a07040}
+.result-name{font-weight:500;flex:1}
+.tag-adv{color:var(--green);font-size:11px;background:#eef8f0;padding:2px 8px;border-radius:4px}
+.tag-elim{color:#c0392b;font-size:11px;background:#fef0ee;padding:2px 8px;border-radius:4px}
+.tag-champ{font-size:11px;background:var(--gold);color:white;padding:2px 8px;border-radius:4px;font-weight:700}
+
+.adv-note{background:#eef8f0;border:1px solid #b2ddb8;border-radius:8px;padding:11px 15px;font-size:13px;color:var(--green);margin-bottom:14px}
+
+/* FINAL */
+.podium-wrap{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:28px 0 20px}
+.podium-col{text-align:center}
+.podium-emoji{font-size:1.1rem;margin-bottom:4px}
+.podium-block{border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:center;font-size:1.6rem}
+.podium-pname{font-size:13px;font-weight:600;margin-top:6px}
+
+/* BUTTONS */
+.btn-primary{background:var(--red);color:white;border:none;padding:13px 30px;border-radius:8px;font-family:'Noto Serif TC',serif;font-weight:700;font-size:1rem;cursor:pointer;transition:.15s;letter-spacing:.05em}
+.btn-primary:hover{background:#a93226}
+.btn-secondary{background:transparent;border:1.5px solid var(--red);color:var(--red);padding:11px 26px;border-radius:8px;font-family:'Noto Serif TC',serif;font-weight:700;font-size:.95rem;cursor:pointer;transition:.15s}
+.btn-secondary:hover{background:#fef5f5}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.divider{border:none;border-top:1px solid #e8dfc8;margin:22px 0}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🐉 龍舟大賽</h1>
+  <p>端午節文化課 · 四關淘汰賽</p>
+</div>
+
+<div class="phase-nav" id="phaseNav">
+  <div class="phase-tab active" onclick="tryNav(0)">⚙️ 設定</div>
+  <div class="phase-tab locked" onclick="tryNav(1)">第一關</div>
+  <div class="phase-tab locked" onclick="tryNav(2)">第二關</div>
+  <div class="phase-tab locked" onclick="tryNav(3)">第三關</div>
+  <div class="phase-tab locked" onclick="tryNav(4)">第四關</div>
+  <div class="phase-tab locked" onclick="tryNav(5)">🏆 頒獎</div>
+</div>
+
+<!-- SETUP -->
+<div class="screen active" id="screen-setup">
+  <div style="padding-top:8px;margin-bottom:20px">
+    <div class="screen-title">隊伍設定</div>
+    <div class="screen-sub">輸入9位選手名字，分配划船手與鼓手點數，最後擲出船槳！</div>
+  </div>
+  <div class="player-grid" id="playerGrid"></div>
+  <hr class="divider">
+  <div class="paddle-card">
+    <div class="paddle-header">
+      <div class="paddle-icon">🪵</div>
+      <div>
+        <div class="paddle-title">船槳抽籤</div>
+        <div class="paddle-sub">每位選手擲骰取得隨機神器，加成 1–2 項數據</div>
+      </div>
+    </div>
+    <button class="roll-all-btn" onclick="rollAllPaddles()">🎲 全部擲骰！</button>
+    <div class="paddle-results-box" id="paddleResultBox"></div>
+  </div>
+  <hr class="divider">
+  <div id="summaryWrap"></div>
+  <div class="btn-row">
+    <button class="btn-primary" id="startBtn" disabled onclick="goToRound(1)">開始比賽 →</button>
+  </div>
+</div>
+
+<!-- ROUND SCREENS -->
+<div class="screen" id="screen-r1"></div>
+<div class="screen" id="screen-r2"></div>
+<div class="screen" id="screen-r3"></div>
+<div class="screen" id="screen-r4"></div>
+
+<!-- FINAL -->
+<div class="screen" id="screen-final">
+  <div style="padding-top:8px;margin-bottom:16px">
+    <div class="screen-title">🏆 頒獎典禮</div>
+    <div class="screen-sub">恭喜所有選手！</div>
+  </div>
+  <div class="podium-wrap" id="finalPodium"></div>
+  <div class="result-list" id="finalList"></div>
+  <div class="btn-row">
+    <button class="btn-secondary" onclick="restartGame()">🔄 重新開始</button>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+// CONSTANTS
+// ════════════════════════════════════════
+const N = 9;
+const MAX_PTS = 15;
+
+const PADDLE_NAMES = [
+  '龍魂之槳','雷霆戰槳','鳳尾神槳','破浪刃','屈原遺槳',
+  '金龍傳承','疾風槳','烈火木槳','翠竹神兵','滄海一葉',
+  '霸王之槳','月影幽槳','雨神賜槳','祈願聖木','天降神器',
+  '碧波斬浪','赤龍霸槳','玉龍神兵','驚濤破浪','九天神木'
+];
+const PADDLE_STAT_KEYS = ['力量','快速','運氣','節奏'];
+const BOAT_ICONS = ['🔴','🟠','🟡','🟢','🔵','🟣','⚫','🟤','🏮'];
+
+// Round config: advance = how many move on
+// R1: 9→6 (elim 3), R2: 6→4 (elim 2), R3: 4→3 (elim 1), R4: 3 race for rank
+const ROUNDS = [
+  {r:1, label:'第一關', rowers:1, swap:false, advance:6, total:9},
+  {r:2, label:'第二關', rowers:2, swap:true,  advance:4, total:6},
+  {r:3, label:'第三關', rowers:3, swap:false, advance:3, total:4},
+  {r:4, label:'第四關・決賽', rowers:4, swap:true, advance:3, total:3},
+];
+
+// ════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════
+let players = [];
+let eliminated = new Set();
+let raceResults = {}; // r -> [{id}] ordered by finish
+let maxUnlocked = 0;
+let paddlesDone = false;
+let raceInterval = null;
+
+// ════════════════════════════════════════
+// SVG AVATARS
+// ════════════════════════════════════════
+function rowerSVG() {
+  return `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="24" cy="13" rx="9" ry="8" fill="#c0392b"/>
+    <rect x="15" y="17" width="18" height="3" rx="1.5" fill="#922b21"/>
+    <ellipse cx="24" cy="22" rx="7" ry="7" fill="#f5cba7"/>
+    <circle cx="21.5" cy="21" r="1.4" fill="#2c1810"/>
+    <circle cx="26.5" cy="21" r="1.4" fill="#2c1810"/>
+    <path d="M21.5 25.5 Q24 28 26.5 25.5" stroke="#2c1810" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <rect x="17" y="29" width="14" height="12" rx="4" fill="#c0392b"/>
+    <line x1="17" y1="32" x2="8" y2="39" stroke="#f5cba7" stroke-width="3" stroke-linecap="round"/>
+    <line x1="31" y1="32" x2="40" y2="39" stroke="#f5cba7" stroke-width="3" stroke-linecap="round"/>
+    <line x1="8" y1="39" x2="5" y2="45" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="4.5" cy="46" rx="3" ry="1.5" fill="#7a5c14"/>
+  </svg>`;
+}
+
+function drummerSVG() {
+  return `<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="24" cy="13" rx="8" ry="8" fill="#f5cba7"/>
+    <rect x="16" y="8" width="16" height="4" rx="2" fill="#c0392b"/>
+    <circle cx="21.5" cy="14" r="1.4" fill="#2c1810"/>
+    <circle cx="26.5" cy="14" r="1.4" fill="#2c1810"/>
+    <path d="M21.5 18 Q24 21 26.5 18" stroke="#2c1810" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+    <rect x="17" y="21" width="14" height="12" rx="4" fill="#d4a017"/>
+    <ellipse cx="24" cy="44" rx="10" ry="3.5" fill="#7a5c14"/>
+    <rect x="14" y="37" width="20" height="7" rx="2" fill="#9a7030"/>
+    <ellipse cx="24" cy="37" rx="10" ry="3" fill="#c0a050"/>
+    <line x1="19" y1="26" x2="13" y2="37" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="29" y1="26" x2="35" y2="37" stroke="#7a5c14" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`;
+}
+
+// ════════════════════════════════════════
+// INIT PLAYERS
+// ════════════════════════════════════════
+function initPlayers() {
+  players = Array.from({length: N}, (_, i) => ({
+    id: i,
+    name: '選手' + (i+1),
+    icon: BOAT_ICONS[i],
+    rower: {力量:5, 快速:5, 運氣:5},
+    drummer: {節奏:5, 快速:5, 運氣:5},
+    paddle: {name:'', bonuses:{}},
+  }));
+}
+
+// ════════════════════════════════════════
+// RENDER SETUP
+// ════════════════════════════════════════
+function renderSetup() {
+  const grid = document.getElementById('playerGrid');
+  grid.innerHTML = '';
+  players.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.id = 'card-' + i;
+    card.innerHTML = buildPlayerCard(p, i);
+    grid.appendChild(card);
+  });
+}
+
+function buildPlayerCard(p, i) {
+  return `
+    <div class="player-header">
+      <div class="player-avatar">${rowerSVG()}</div>
+      <div style="flex:1;min-width:0">
+        <input class="player-name-input" value="${p.name}" oninput="setName(${i},this.value)" maxlength="8" placeholder="選手名字">
+        <div class="player-role-tag">選手 ${i+1} · ${p.icon}</div>
+      </div>
+    </div>
+
+    <div class="role-label"><span style="display:flex;align-items:center;gap:6px"><span style="width:22px;height:22px;display:inline-block">${rowerSVG()}</span> 划船手</span></div>
+    ${statRow(i,'rower','力量','#c0392b')}
+    ${statRow(i,'rower','快速','#e67e22')}
+    ${statRow(i,'rower','運氣','#27ae60')}
+    <div class="pts-left" id="rpts-${i}">剩餘：<b>${MAX_PTS - sumStats(p.rower)}</b> 點</div>
+
+    <div class="role-label" style="margin-top:14px"><span style="display:flex;align-items:center;gap:6px"><span style="width:22px;height:22px;display:inline-block">${drummerSVG()}</span> 鼓手</span></div>
+    ${statRow(i,'drummer','節奏','#8e44ad')}
+    ${statRow(i,'drummer','快速','#e67e22')}
+    ${statRow(i,'drummer','運氣','#27ae60')}
+    <div class="pts-left" id="dpts-${i}">剩餘：<b>${MAX_PTS - sumStats(p.drummer)}</b> 點</div>
+  `;
+}
+
+function statRow(pi, role, stat, color) {
+  const v = players[pi][role][stat];
+  const pct = (v / MAX_PTS) * 100;
+  return `<div class="stat-row">
+    <div class="stat-meta">
+      <span class="stat-name">${stat}</span>
+      <span class="stat-val" id="sv-${pi}-${role}-${stat}">${v}</span>
+    </div>
+    <div class="stat-controls">
+      <button class="stat-btn" onclick="changeStat(${pi},'${role}','${stat}',-1)">−</button>
+      <div class="stat-bar-bg"><div class="stat-bar-fill" id="sf-${pi}-${role}-${stat}" style="width:${pct}%;background:${color}"></div></div>
+      <button class="stat-btn" onclick="changeStat(${pi},'${role}','${stat}',1)">+</button>
+    </div>
+  </div>`;
+}
+
+function sumStats(obj) { return Object.values(obj).reduce((a,b)=>a+b,0); }
+
+function setName(i, v) { players[i].name = v || ('選手'+(i+1)); }
+
+function changeStat(pi, role, stat, delta) {
+  const g = players[pi][role];
+  const total = sumStats(g);
+  if (delta > 0 && total >= MAX_PTS) return;
+  if (delta < 0 && g[stat] <= 0) return;
+  g[stat] += delta;
+  const pct = (g[stat] / MAX_PTS) * 100;
+  document.getElementById(`sv-${pi}-${role}-${stat}`).textContent = g[stat];
+  document.getElementById(`sf-${pi}-${role}-${stat}`).style.width = pct + '%';
+  const rem = MAX_PTS - sumStats(g);
+  const prefix = role === 'rower' ? 'r' : 'd';
+  document.getElementById(`${prefix}pts-${pi}`).querySelector('b').textContent = rem;
+  checkReady();
+}
+
+// ════════════════════════════════════════
+// PADDLES
+// ════════════════════════════════════════
+function rollPaddleForPlayer(p) {
+  const name = PADDLE_NAMES[Math.floor(Math.random() * PADDLE_NAMES.length)];
+  const n = Math.random() < 0.5 ? 1 : 2;
+  const shuffled = [...PADDLE_STAT_KEYS].sort(() => Math.random() - .5);
+  const bonuses = {};
+  shuffled.slice(0, n).forEach(s => { bonuses[s] = Math.floor(Math.random()*3)+1; });
+  p.paddle = {name, bonuses};
+}
+
+function rollAllPaddles() {
+  players.forEach(p => rollPaddleForPlayer(p));
+  paddlesDone = true;
+  const box = document.getElementById('paddleResultBox');
+  box.className = 'paddle-results-box show';
+  box.innerHTML = players.map(p =>
+    `<div><b>${p.icon} ${p.name}</b> 取得「${p.paddle.name}」
+    ${Object.entries(p.paddle.bonuses).map(([s,v])=>`<span class="pbadge">+${v} ${s}</span>`).join('')}</div>`
+  ).join('');
+  renderSummary();
+  checkReady();
+}
+
+function renderSummary() {
+  if (!paddlesDone) return;
+  document.getElementById('summaryWrap').innerHTML = `
+    <div class="team-summary">
+      <h3>📊 各隊基礎速度預覽</h3>
+      ${players.map(p=>`<div class="summary-row">
+        <span class="s-label">${p.icon} ${p.name}</span>
+        <span class="s-val">速度 ${baseSpeed(p,1).toFixed(1)}</span>
+      </div>`).join('')}
+    </div>`;
+}
+
+function checkReady() {
+  const ok = players.every(p =>
+    sumStats(p.rower) === MAX_PTS && sumStats(p.drummer) === MAX_PTS
+  ) && paddlesDone;
+  document.getElementById('startBtn').disabled = !ok;
+}
+
+// ════════════════════════════════════════
+// SPEED FORMULA
+// ════════════════════════════════════════
+function baseSpeed(p, numRowers) {
+  const r = p.rower;
+  const d = p.drummer;
+  const rBase = r['力量']*1.3 + r['快速']*1.1 + Math.random()*r['運氣']*0.4;
+  const dMult = 1 + d['節奏']/28 + d['快速']/40 + Math.random()*d['運氣']/60;
+  let pad = 0;
+  Object.entries(p.paddle.bonuses||{}).forEach(([s,v]) => {
+    if(s==='力量') pad+=v*0.9;
+    else if(s==='快速') pad+=v*1.0;
+    else if(s==='節奏') pad+=v*0.7;
+    else if(s==='運氣') pad+=Math.random()*v*1.5;
+  });
+  return (rBase * dMult + pad) * (1 + (numRowers-1)*0.18);
+}
+
+// ════════════════════════════════════════
+// ROUND RENDER
+// ════════════════════════════════════════
+function goToRound(r) {
+  if (r > maxUnlocked + 1) return;
+  maxUnlocked = Math.max(maxUnlocked, r);
+  const cfg = ROUNDS[r-1];
+  const active = players.filter(p => !eliminated.has(p.id));
+  const el = document.getElementById('screen-r'+r);
+  el.innerHTML = buildRoundScreen(r, cfg, active);
+  switchTo('r'+r);
+  setNavActive(r);
+}
+
+function buildRoundScreen(r, cfg, active) {
+  let html = `<div style="padding-top:8px">
+    <div class="round-banner">
+      <div>
+        <h2>${cfg.label}</h2>
+        <p>划船手 ${cfg.rowers} 名出賽 · 前 ${cfg.advance} 名晉級</p>
+      </div>
+      <span class="badge badge-white">${active.length} 隊</span>
+    </div>`;
+
+  // Paddle swap
+  if (cfg.swap) {
+    html += `<div class="swap-box">
+      <h3>🪵 換槳時刻！選手重新抽取船槳</h3>
+      <div id="swapList-${r}">
+        ${active.map(p=>`<div class="swap-row" id="swaprow-${r}-${p.id}">
+          <span class="swap-name">${p.icon} ${p.name}</span>
+          <button class="swap-btn" id="swapbtn-${r}-${p.id}" onclick="doSwap(${r},${p.id})">🎲 擲骰</button>
+          <span class="swap-info" id="swapinfo-${r}-${p.id}">目前：${p.paddle.name||'—'}</span>
+        </div>`).join('')}
+      </div>
+      <button class="swap-all-btn" onclick="swapAll(${r},[${active.map(p=>p.id).join(',')}])">全部重擲</button>
+    </div>`;
+  }
+
+  // Race track
+  html += `<div class="race-track" id="track-${r}">
+    <div class="track-title">賽　道</div>
+    ${active.map(p=>`<div class="lane">
+      <div class="lane-name">${p.icon} ${p.name}</div>
+      <div class="lane-track">
+        <div class="lane-waves"></div>
+        <div class="boat-emoji" id="boat-${r}-${p.id}">🛶</div>
+        <div class="finish-line">🏁</div>
+      </div>
+      <div class="lane-rank" id="lrank-${r}-${p.id}">—</div>
+    </div>`).join('')}
+  </div>
+
+  <div class="race-controls">
+    <button class="race-start-btn" id="startbtn-${r}" onclick="startRace(${r})">🥁 出發！</button>
+    <button class="race-reset-btn" onclick="resetRace(${r})">重置</button>
+  </div>
+  <div class="event-log" id="elog-${r}">等待出發…</div>
+
+  <div class="round-result-box" id="rresult-${r}">
+    <hr class="divider">
+    <div class="screen-title" style="margin-bottom:8px">本關結果</div>
+    <div class="result-list" id="rlist-${r}"></div>
+    <div class="adv-note" id="advnote-${r}"></div>
+    <div class="btn-row" id="rbtn-${r}"></div>
+  </div>
+  </div>`;
+  return html;
+}
+
+// ════════════════════════════════════════
+// PADDLE SWAP
+// ════════════════════════════════════════
+function doSwap(r, pid) {
+  const p = players[pid];
+  rollPaddleForPlayer(p);
+  const btn = document.getElementById(`swapbtn-${r}-${pid}`);
+  btn.disabled = true; btn.textContent = '✓ 完成';
+  const info = document.getElementById(`swapinfo-${r}-${pid}`);
+  info.innerHTML = `「${p.paddle.name}」 ${Object.entries(p.paddle.bonuses).map(([s,v])=>`<span class="pbadge">+${v} ${s}</span>`).join('')}`;
+}
+
+function swapAll(r, ids) {
+  ids.forEach(pid => {
+    const btn = document.getElementById(`swapbtn-${r}-${pid}`);
+    if (btn && !btn.disabled) doSwap(r, pid);
+  });
+}
+
+// ════════════════════════════════════════
+// RACE
+// ════════════════════════════════════════
+function startRace(r) {
+  clearInterval(raceInterval);
+  const cfg = ROUNDS[r-1];
+  const active = players.filter(p => !eliminated.has(p.id));
+  document.getElementById('startbtn-'+r).disabled = true;
+  const log = document.getElementById('elog-'+r);
+  log.innerHTML = '<span class="ev-gold">🥁 鼓聲大作！龍舟出發！</span>';
+
+  const speeds = {};
+  active.forEach(p => { speeds[p.id] = baseSpeed(p, cfg.rowers); });
+
+  const pos = {};
+  active.forEach(p => { pos[p.id] = 0; });
+
+  const FINISH = 86;
+  let finishOrder = [];
+  let tick = 0;
+
+  raceInterval = setInterval(() => {
+    tick++;
+    let remaining = 0;
+    active.forEach(p => {
+      if (pos[p.id] >= FINISH) return;
+      remaining++;
+      const v = speeds[p.id] * 0.085 + (Math.random()-.5) * speeds[p.id] * 0.12;
+      pos[p.id] = Math.min(pos[p.id] + v, FINISH);
+      document.getElementById(`boat-${r}-${p.id}`).style.left = pos[p.id] + '%';
+      if (pos[p.id] >= FINISH && !finishOrder.find(x=>x.id===p.id)) {
+        finishOrder.push({id:p.id});
+        const i = finishOrder.length - 1;
+        const medals = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣'];
+        const cls = i < 3 ? 'ev-gold' : 'ev-blue';
+        log.innerHTML += `<br><span class="${cls}">${medals[i]} ${p.icon} ${p.name} 抵達！</span>`;
+        log.scrollTop = log.scrollHeight;
+      }
+    });
+
+    if (remaining === 0 || finishOrder.length === active.length) {
+      clearInterval(raceInterval);
+      // stragglers
+      active.forEach(p => {
+        if (!finishOrder.find(x=>x.id===p.id)) finishOrder.push({id:p.id});
+      });
+      showRoundResult(r, finishOrder, cfg, active);
+    }
+  }, 80);
+}
+
+function resetRace(r) {
+  clearInterval(raceInterval);
+  const active = players.filter(p => !eliminated.has(p.id));
+  active.forEach(p => {
+    const b = document.getElementById(`boat-${r}-${p.id}`);
+    if(b) b.style.left = '2%';
+    const lr = document.getElementById(`lrank-${r}-${p.id}`);
+    if(lr) lr.textContent = '—';
+  });
+  const sb = document.getElementById('startbtn-'+r);
+  if(sb) sb.disabled = false;
+  const log = document.getElementById('elog-'+r);
+  if(log) log.innerHTML = '等待出發…';
+  const rr = document.getElementById('rresult-'+r);
+  if(rr) rr.classList.remove('show');
+}
+
+// ════════════════════════════════════════
+// ROUND RESULT
+// ════════════════════════════════════════
+function showRoundResult(r, order, cfg, active) {
+  order.forEach((item, i) => {
+    const lr = document.getElementById(`lrank-${r}-${item.id}`);
+    if(lr) lr.textContent = ['🥇','🥈','🥉','4','5','6','7','8','9'][i] || (i+1);
+  });
+
+  raceResults[r] = order;
+  const isLast = r === 4;
+  const advIds = new Set(order.slice(0, cfg.advance).map(x=>x.id));
+
+  if (!isLast) {
+    order.slice(cfg.advance).forEach(item => eliminated.add(item.id));
+  }
+
+  const rankClasses = ['rk-gold','rk-silver','rk-bronze'];
+  const rankSymbols = ['🥇','🥈','🥉'];
+
+  document.getElementById('rlist-'+r).innerHTML = order.map((item,i) => {
+    const p = players[item.id];
+    let tag = '';
+    if (isLast) {
+      tag = i < 3 ? `<span class="tag-champ">${['冠軍🏆','亞軍🥈','季軍🥉'][i]}</span>` : '';
+    } else {
+      tag = advIds.has(item.id)
+        ? `<span class="tag-adv">✓ 晉級</span>`
+        : `<span class="tag-elim">淘汰</span>`;
+    }
+    return `<div class="result-item">
+      <div class="result-rank ${rankClasses[i]||''}">${rankSymbols[i]||('#'+(i+1))}</div>
+      <div class="result-name">${p.icon} ${p.name}</div>
+      ${tag}
+    </div>`;
+  }).join('');
+
+  const note = document.getElementById('advnote-'+r);
+  note.textContent = isLast
+    ? '決賽結束！感謝所有選手的奮力拼搏 🐉'
+    : `前 ${cfg.advance} 名晉級下一關，淘汰 ${order.length - cfg.advance} 人`;
+
+  const btnRow = document.getElementById('rbtn-'+r);
+  if (!isLast) {
+    const labels = ['','二','三','四'];
+    btnRow.innerHTML = `<button class="btn-primary" onclick="goToRound(${r+1})">進入第${labels[r]}關 →</button>`;
+  } else {
+    btnRow.innerHTML = `<button class="btn-primary" onclick="showFinal()">🏆 頒獎典禮 →</button>`;
+  }
+
+  document.getElementById('rresult-'+r).classList.add('show');
+  unlockNav(r+1);
+}
+
+// ════════════════════════════════════════
+// FINAL
+// ════════════════════════════════════════
+function showFinal() {
+  // Build complete ranking: R4 finishers first, then earlier-eliminated in order
+  const r4 = raceResults[4] || [];
+  const ranked = [...r4.map(x=>x.id)];
+
+  // Add eliminated by round (latest elim first = higher rank)
+  [3,2,1].forEach(ri => {
+    const cfg = ROUNDS[ri-1];
+    const res = raceResults[ri] || [];
+    res.slice(cfg.advance).forEach(item => {
+      if (!ranked.includes(item.id)) ranked.push(item.id);
+    });
+  });
+
+  // Podium: display order = 2nd, 1st, 3rd
+  const top3ids = ranked.slice(0,3);
+  const podiumOrder = [top3ids[1], top3ids[0], top3ids[2]].filter(x=>x!==undefined);
+  const podiumHeights = ['58px','80px','44px'];
+  const podiumWidths = ['78px','92px','68px'];
+  const podiumMedals = ['🥈','🥇','🥉'];
+
+  document.getElementById('finalPodium').innerHTML = podiumOrder.map((pid,i) => {
+    const p = players[pid];
+    return `<div class="podium-col">
+      <div class="podium-emoji">${podiumMedals[i]}</div>
+      <div class="podium-block" style="width:${podiumWidths[i]};height:${podiumHeights[i]};background:${['#888',`var(--gold)`,'#a07040'][i]}">${p.icon}</div>
+      <div class="podium-pname">${p.name}</div>
+    </div>`;
+  }).join('');
+
+  const rk = ['rk-gold','rk-silver','rk-bronze'];
+  const rm = ['🥇','🥈','🥉'];
+  document.getElementById('finalList').innerHTML = ranked.map((pid,i) => {
+    const p = players[pid];
+    return `<div class="result-item">
+      <div class="result-rank ${rk[i]||''}">${rm[i]||'#'+(i+1)}</div>
+      <div class="result-name">${p.icon} ${p.name}</div>
+    </div>`;
+  }).join('');
+
+  switchTo('final');
+  setNavActive(5);
+}
+
+// ════════════════════════════════════════
+// NAV
+// ════════════════════════════════════════
+function switchTo(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+function setNavActive(idx) {
+  document.querySelectorAll('.phase-tab').forEach((t,i) => {
+    t.classList.remove('active','done','locked');
+    if (i === idx) t.classList.add('active');
+    else if (i < idx) t.classList.add('done');
+    else t.classList.add('locked');
+  });
+}
+
+function unlockNav(upTo) {
+  maxUnlocked = Math.max(maxUnlocked, upTo);
+}
+
+function tryNav(idx) {
+  const ids = ['setup','r1','r2','r3','r4','final'];
+  if (idx === 0) { switchTo('setup'); setNavActive(0); return; }
+  if (idx <= maxUnlocked) { switchTo(ids[idx]); setNavActive(idx); }
+}
+
+// ════════════════════════════════════════
+// RESTART
+// ════════════════════════════════════════
+function restartGame() {
+  clearInterval(raceInterval);
+  eliminated.clear();
+  raceResults = {};
+  maxUnlocked = 0;
+  paddlesDone = false;
+  initPlayers();
+  renderSetup();
+  document.getElementById('paddleResultBox').className = 'paddle-results-box';
+  document.getElementById('summaryWrap').innerHTML = '';
+  document.getElementById('startBtn').disabled = true;
+  setNavActive(0);
+  switchTo('setup');
+}
+
+// ════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════
+initPlayers();
+renderSetup();
+</script>
+</body>
+</html>
